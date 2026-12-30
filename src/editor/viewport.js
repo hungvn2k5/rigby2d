@@ -1426,11 +1426,12 @@ export class Viewport {
     const cursor = this.eventPos(e);
     const old = app.view.zoom;
     const zoom = Math.min(20, Math.max(0.05, old * factor));
+    if (zoom === old) return;
     const rel = [cursor[0] - this.width / 2 - app.view.panX, cursor[1] - this.height / 2 - app.view.panY];
     app.view.panX += rel[0] - rel[0] * (zoom / old);
     app.view.panY += rel[1] - rel[1] * (zoom / old);
     app.view.zoom = zoom;
-    app.changed();
+    // The viewport and zoom readout draw every frame; the document and panels are unchanged.
   }
 
   onPointerDown(e) {
@@ -1499,7 +1500,7 @@ export class Viewport {
       app.view.panX += pos[0] - this.panning[0];
       app.view.panY += pos[1] - this.panning[1];
       this.panning = pos;
-      app.changed();
+      // The viewport draws every frame; panning changes only its local camera, not the document.
     }
     if (this.press && e.buttons & 1) {
       if (!this.press.started && Math.hypot(pos[0] - this.press.pos[0], pos[1] - this.press.pos[1]) > DRAG_THRESHOLD) {
@@ -1713,7 +1714,8 @@ export class Viewport {
       }
     }
     d.last = world;
-    app.changed();
+    // Keep structural panels intact during the gesture; dragStop refreshes them on release.
+    app.changed({ pose: true });
   }
 
   dragStop() {
